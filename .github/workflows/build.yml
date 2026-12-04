@@ -25,13 +25,22 @@ jobs:
 
 
       - name: Apply GTW360 board support
+        run: |      - name: Apply GTW360 board support
         run: |
-          echo "=== Содержимое репозитория patches ==="
-          find patches -maxdepth 4
-          PATCH_FILE=$(find patches -iname "*gtw360*.patch" | sort -V | tail -n 1)
-          echo "=== Выбран патч: $PATCH_FILE ==="
-          cd openwrt
-          git apply "../$PATCH_FILE" || patch -p1 --fuzz=3 < "../$PATCH_FILE"
+          echo "=== Структура папки geniatech-gw360 ==="
+          find patches/geniatech-gw360 -maxdepth 5
+          
+          # Копируем дерево target из самой свежей доступной версии патча (v24.10.x)
+          SRC_DIR=$(find patches/geniatech-gw360 -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          echo "=== Используем каталог: $SRC_DIR ==="
+          cp -r "$SRC_DIR/target/"* openwrt/target/
+          
+          # В OpenWrt 25.12.6 используется ядро 6.12, переносим патчи из patches-6.6 в patches-6.12
+          if [ -d "openwrt/target/linux/imx/patches-6.6" ]; then
+            mkdir -p openwrt/target/linux/imx/patches-6.12
+            cp -r openwrt/target/linux/imx/patches-6.6/* openwrt/target/linux/imx/patches-6.12/
+          fi
+
 
       - name: Update and install feeds
         run: |
@@ -57,7 +66,7 @@ jobs:
 
       - name: Build FIT image (fitImageA)
         run: |
-          ITS_FILE=$(find patches -iname "*.its" | grep -i gtw360 | sort -V | tail -n 1)
+          ITS_FILE=$(find patches/geniatech-gw360 -iname "*.its" | sort -V | tail -n 1)
           echo "=== Выбран ITS: $ITS_FILE ==="
           cp "$ITS_FILE" openwrt/bin/targets/imx/cortexa7/emmc.its
           cd openwrt/bin/targets/imx/cortexa7/
