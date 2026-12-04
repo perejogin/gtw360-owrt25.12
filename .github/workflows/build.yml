@@ -62,14 +62,26 @@ jobs:
         run: |
           cd openwrt
           make -j$(nproc) V=s
-
+          
       - name: Build FIT image (fitImageA)
         run: |
           ITS_FILE=$(find patches/geniatech-gw360 -iname "*.its" | sort -V | tail -n 1)
-          echo "=== Выбран ITS: $ITS_FILE ==="
-          cp "$ITS_FILE" openwrt/bin/targets/imx/cortexa7/emmc.its
-          cd openwrt/bin/targets/imx/cortexa7/
-          mkimage -f emmc.its fitImageA
+          echo "=== Содержимое ITS-файла ==="
+          cat "$ITS_FILE"
+          echo "=== Доступные собранные файлы ==="
+          find openwrt/bin/targets/imx/cortexa7/ openwrt/build_dir/target-*/linux-imx_cortexa7/ -maxdepth 2 \( -name "*zImage*" -o -name "*.dtb" -o -name "*.cpio.gz" \)
+          
+          # Запускаем mkimage из корня репозитория, как ожидает emmc.its
+          mkimage -f "$ITS_FILE" openwrt/bin/targets/imx/cortexa7/fitImageA
+
+      - name: Upload Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v25.12.6-${{ github.run_number }}
+          name: OpenWrt 25.12.6 GTW360 (Build ${{ github.run_number }})
+          files: |
+            openwrt/bin/targets/imx/cortexa7/fitImageA
+            openwrt/bin/targets/imx/cortexa7/*rootfs.cpio.gz
 
       - name: Upload Release
         uses: softprops/action-gh-release@v2
