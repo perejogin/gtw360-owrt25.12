@@ -26,9 +26,12 @@ jobs:
 
       - name: Apply GTW360 board support
         run: |
+          echo "=== Содержимое репозитория patches ==="
+          find patches -maxdepth 4
+          PATCH_FILE=$(find patches -iname "*gtw360*.patch" | sort -V | tail -n 1)
+          echo "=== Выбран патч: $PATCH_FILE ==="
           cd openwrt
-          # Применяем патчи поддержки платы из репозитория сообщества
-          git apply ../patches/geniatech-gtw360/*.patch || patch -p1 < ../patches/geniatech-gtw360/*.patch
+          git apply "../$PATCH_FILE" || patch -p1 --fuzz=3 < "../$PATCH_FILE"
 
       - name: Update and install feeds
         run: |
@@ -54,7 +57,9 @@ jobs:
 
       - name: Build FIT image (fitImageA)
         run: |
-          cp patches/geniatech-gtw360/emmc.its openwrt/bin/targets/imx/cortexa7/
+          ITS_FILE=$(find patches -iname "*.its" | grep -i gtw360 | sort -V | tail -n 1)
+          echo "=== Выбран ITS: $ITS_FILE ==="
+          cp "$ITS_FILE" openwrt/bin/targets/imx/cortexa7/emmc.its
           cd openwrt/bin/targets/imx/cortexa7/
           mkimage -f emmc.its fitImageA
 
