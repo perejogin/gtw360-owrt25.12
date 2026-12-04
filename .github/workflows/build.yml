@@ -25,7 +25,6 @@ jobs:
 
 
       - name: Apply GTW360 board support
-        run: |      - name: Apply GTW360 board support
         run: |
           echo "=== Структура папки geniatech-gw360 ==="
           find patches/geniatech-gw360 -maxdepth 5
