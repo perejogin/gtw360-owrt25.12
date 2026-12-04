@@ -19,8 +19,10 @@ jobs:
 
       - name: Clone OpenWrt 25.12.6 and GTW360 patches
         run: |
-          git clone --depth 1 --branch v25.12.6 https://github.com openwrt
-          git clone --depth 1 https://github.com patches
+          GH="https://github.com"
+          git clone --depth 1 --branch v25.12.6 "${GH}/openwrt/openwrt.git" openwrt
+          git clone --depth 1 "${GH}/u236/openwrt-patches.git" patches
+
 
       - name: Apply GTW360 board support
         run: |
