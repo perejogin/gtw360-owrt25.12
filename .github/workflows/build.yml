@@ -63,11 +63,33 @@ jobs:
           cd openwrt
           make -j$(nproc) V=s
           
+
       - name: Build FIT image (fitImageA)
         run: |
+          set -e
           ITS_FILE=$(find patches/geniatech-gw360 -iname "*.its" | sort -V | tail -n 1)
+
+          if [ -z "$ITS_FILE" ]; then
+            echo "ERROR: ITS file not found"
+            exit 1
+          fi
+
+          echo "Using ITS: $ITS_FILE"
           cp "$ITS_FILE" ./emmc.its
-          mkimage -f ./emmc.its openwrt/bin/targets/imx/cortexa7/fitImageA
+
+          mkimage -f ./emmc.its \
+            openwrt/bin/targets/imx/cortexa7/fitImageA
+
+          dumpimage -l openwrt/bin/targets/imx/cortexa7/fitImageA
+
+      - name: Check build artifacts
+        run: |
+          cd openwrt/bin/targets/imx/cortexa7/
+          ls -lh
+          test -s fitImageA
+
+          echo "=== RootFS artifacts ==="
+          find . -maxdepth 1 -name '*rootfs*' -type f
 
       - name: Upload Release
         uses: softprops/action-gh-release@v2
@@ -77,21 +99,4 @@ jobs:
           files: |
             openwrt/bin/targets/imx/cortexa7/fitImageA
             openwrt/bin/targets/imx/cortexa7/*rootfs.cpio.gz
-
-      - name: Upload Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v25.12.6-${{ github.run_number }}
-          name: OpenWrt 25.12.6 GTW360 (Build ${{ github.run_number }})
-          files: |
-            openwrt/bin/targets/imx/cortexa7/fitImageA
-            openwrt/bin/targets/imx/cortexa7/*rootfs.cpio.gz
-
-      - name: Upload Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v25.12.6-${{ github.run_number }}
-          name: OpenWrt 25.12.6 GTW360 (Build ${{ github.run_number }})
-          files: |
-            openwrt/bin/targets/imx/cortexa7/fitImageA
-            openwrt/bin/targets/imx/cortexa7/*rootfs.cpio.gz
+            openwrt/bin/targets/imx/cortexa7/*rootfs.tar.gz
